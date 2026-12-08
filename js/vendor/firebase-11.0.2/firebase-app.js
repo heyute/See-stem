@@ -1,3 +1,10 @@
+/*! 수정 알림 (Apache License 2.0 제4조 (b)항)
+ * 이 파일은 Google LLC 의 Firebase JavaScript SDK 11.0.2 의 firebase-app.js 를 바꾼 것이에요.
+ * 원본: npm 패키지 firebase@11.0.2 (https://registry.npmjs.org/firebase/-/firebase-11.0.2.tgz)
+ * 바꾼 사람: 시 스템 :: 딥 다이브 (https://github.com/heyute/See-stem), 2026-12-08
+ * 바꾼 점: 끝의 sourceMappingURL 주석 한 줄을 지웠어요. 이 알림 주석을 맨 위에 넣었어요. 그 밖의 코드는 원본 그대로예요.
+ * 라이선스: Apache License 2.0 — 같은 폴더의 LICENSE.txt
+ */
 /**
  * @license
  * Copyright 2017 Google LLC

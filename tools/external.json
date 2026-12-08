@@ -8,7 +8,7 @@
       "source": "https://registry.npmjs.org/firebase/-/firebase-11.0.2.tgz → package/firebase-app.js",
       "upstream_integrity": "sha512-w4T8BSJpzdZA25QRch5ahLsgB6uRvg1LEic4BaC5rTD1YygroI1AXp+W+rbMnr8d8EjfAv6t4k8doULIjc1P8Q==",
       "upstream_integrity_of": "npm 배포 묶음(.tgz) 전체. npm 레지스트리 dist.integrity 와 내려받은 파일의 sha512 가 같음을 확인함",
-      "changes": "끝의 sourceMappingURL 주석 한 줄 삭제",
+      "changes": "끝의 sourceMappingURL 주석 한 줄 삭제, 맨 위에 수정 알림 주석 추가(Apache-2.0 제4조 (b)항)",
       "license": "Apache-2.0 (js/vendor/firebase-11.0.2/LICENSE.txt)",
       "fetched": "2026-12-08"
     },
@@ -19,7 +19,7 @@
       "source": "https://registry.npmjs.org/firebase/-/firebase-11.0.2.tgz → package/firebase-auth.js",
       "upstream_integrity": "sha512-w4T8BSJpzdZA25QRch5ahLsgB6uRvg1LEic4BaC5rTD1YygroI1AXp+W+rbMnr8d8EjfAv6t4k8doULIjc1P8Q==",
       "upstream_integrity_of": "npm 배포 묶음(.tgz) 전체",
-      "changes": "import 주소 https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js → ./firebase-app.js (바깥 주소에서 코드를 받지 않게), sourceMappingURL 주석 삭제",
+      "changes": "import 주소 https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js → ./firebase-app.js (바깥 주소에서 코드를 받지 않게), sourceMappingURL 주석 삭제, 맨 위에 수정 알림 주석 추가(Apache-2.0 제4조 (b)항)",
       "license": "Apache-2.0",
       "fetched": "2026-12-08"
     },
@@ -30,7 +30,7 @@
       "source": "https://registry.npmjs.org/firebase/-/firebase-11.0.2.tgz → package/firebase-database.js",
       "upstream_integrity": "sha512-w4T8BSJpzdZA25QRch5ahLsgB6uRvg1LEic4BaC5rTD1YygroI1AXp+W+rbMnr8d8EjfAv6t4k8doULIjc1P8Q==",
       "upstream_integrity_of": "npm 배포 묶음(.tgz) 전체",
-      "changes": "import 주소 gstatic → ./firebase-app.js, sourceMappingURL 주석 삭제",
+      "changes": "import 주소 gstatic → ./firebase-app.js, sourceMappingURL 주석 삭제, 맨 위에 수정 알림 주석 추가(Apache-2.0 제4조 (b)항)",
       "license": "Apache-2.0",
       "fetched": "2026-12-08"
     },
