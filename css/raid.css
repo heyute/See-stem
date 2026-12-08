@@ -111,3 +111,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .sheet .ghost{font:inherit;font-size:14px;min-height:38px;padding:6px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .end{text-align:center;padding:18px}
 .end .disp{font-size:40px;margin-bottom:8px}
+/* 보스 2 【여덟 번째 죄악】 */
+.pips i.sin{background:#8f7ad6;border-color:#8f7ad6}
+.tok.bs.ghost{opacity:.35;filter:grayscale(.6)}

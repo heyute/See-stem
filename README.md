@@ -26,7 +26,10 @@
 | `js/shop.js` / `js/achv.js` / `js/skilldb.js` | 상점 / 업적·타이틀 / 기술 리스트 |
 | `js/social.js` | 전체 채팅 · 친구 · 1대1 |
 | `js/explore-ui.js` / `js/season.js` | 탐사 화면 / 시즌·심연 순위 |
-| `js/raid-room.js` / `js/raid-chat.js` / `js/raid-battle.js` | 레이드 대기실 / 파티 채팅 / 전투 |
+| `js/raid-room.js` / `js/raid-chat.js` | 레이드 대기실(보스 고르기·보스 정보) / 파티 채팅 |
+| `js/raid-battle.js` | 레이드 전투 엔진(보스 공통). `raid.html#boss=아이디` 로 보스를 골라요 |
+| `js/boss-fsm.js` / `js/boss-sin.js` | 보스별 규칙: 【추락한 별의 악의】 / 【여덟 번째 죄악】 |
+| `data/bosses.js` | 보스 정보·공격 모양(대기실과 전투가 같이 씀) |
 | `js/mail.js` / `js/misc.js` | 우편·GM / 확인창·신고·이탈 제재 |
 | `js/main.js` | 시작 처리 (맨 마지막에 불러와야 함) |
 

@@ -1,4 +1,5 @@
-// 시 스템 :: 딥 다이브 — 레이드 전투 (SRPG 턴제, 보스 「추락한 별의 악의」)
+// 시 스템 :: 딥 다이브 — 레이드 전투 엔진 (SRPG 턴제, 보스 공통)
+// 보스마다 다른 규칙은 js/boss-*.js 가 RAID_BOSSES 에 등록하고, 주소의 #boss=아이디 로 골라요. (기본: fsm 추락한 별의 악의)
 {
 const $=s=>document.querySelector(s);
 const W=11,H=11;
@@ -8,7 +9,7 @@ const K=(x,y)=>x+','+y;
 const inMap=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 const sleep=ms=>new Promise(r=>setTimeout(r,$('#fast').checked?ms/5:ms));
-let G,B;
+let G,B,BOSS;
 
 // ── 기술 (DB 탭 기준, 이 프로토타입에 쓰는 것만)
 const SK={
@@ -42,24 +43,6 @@ const JOBS=[
  {n:'성직자',k:'C',col:'#b98fd6',stats:{atk:0,def:1,eva:0,com:1},sk:['c_heal','c_echo','c_ray','c_F'],pos:[5,9]},
 ];
 
-// ── 보스 공격 (보스 기준 5종 / 대상 기준 5종)
-const ring1=()=>{const o=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)if(x||y)o.push([x,y]);return o};
-const BA=[
- {n:'한손 전력 배기',tier:3,c:'boss',f:d=>[1,2,3,4,5].map(i=>[d[0]*i,d[1]*i])},
- {n:'한손 하단 배기',tier:2,c:'boss',f:d=>[1,2,3,4,5].flatMap(i=>[[d[0]*i,d[1]*i],[-d[0]*i,-d[1]*i]])},
- {n:'섬멸자',tier:2,c:'boss',f:()=>{const o=[[0,0]];for(const sx of[-1,1])for(const sy of[-1,1])for(const a of[1,2])for(const b of[1,2])o.push([sx*a,sy*b]);return o}},
- {n:'절대적 악의',tier:2,c:'boss',f:ring1},
- {n:'천지개벽',tier:1,c:'boss',f:()=>{const o=[];for(let x=-3;x<=3;x++)for(let y=-3;y<=3;y++)if(x||y)o.push([x,y]);return o}},
- {n:'기억 재현: 투창',tier:1,c:'tgt',rot:1,f:()=>[[0,0],[0,1],[0,2],[0,3],[-1,4],[0,4],[1,4],[-1,5],[0,5],[1,5]]},
- {n:'기억 재현: 진각',tier:2,c:'tgt',rot:1,f:()=>[[0,0],[-1,1],[0,1],[1,1],[-1,2],[0,2],[1,2]]},
- {n:'기억 재현: 포격',tier:3,c:'tgt',f:()=>[[0,0],[0,-1],[0,1],[-1,0],[1,0]]},
- {n:'융해',tier:1,c:'tgt',f:()=>[[0,0],[-1,-2],[0,-2],[1,-2],[-2,-1],[0,-1],[2,-1],[-2,0],[-1,0],[1,0],[2,0],[-2,1],[0,1],[2,1],[-1,2],[0,2],[1,2]]},
- {n:'유성우',tier:3,c:'tgt',f:()=>{const o=[];for(const sx of[-1,1])for(const sy of[-1,1]){o.push([sx,sy],[2*sx,2*sy]);for(const a of[3,4])for(const b of[3,4])o.push([sx*a,sy*b])}return o}},
-];
-BA.forEach(a=>a.dg=a.tier*2-(a.c==='tgt'?0:1));
-const bossSvg=`<svg viewBox="0 0 40 40"><polygon points="20,2 24,14 37,14 27,22 31,36 20,28 9,36 13,22 3,14 16,14" fill="#2a1830" stroke="#f0c75e" stroke-width="1.6"/><circle cx="16.5" cy="19" r="1.8" fill="#ff4d6a"/><circle cx="23.5" cy="19" r="1.8" fill="#ff4d6a"/></svg>`;
-const swordSvg=`<svg viewBox="0 0 20 20"><path d="M10 1 L12 12 L10 14 L8 12Z" fill="#cfd6e0" stroke="#59606b" stroke-width=".8"/><rect x="5" y="13" width="10" height="2" rx="1" fill="#8a6a3a"/><rect x="9" y="15" width="2" height="4" fill="#5a4426"/></svg>`;
-
 // ── 로비 대기실에서 넘어온 파티 (#party=base64 JSON). 없으면 기본 4직업.
 const POS=[[3,10],[5,10],[7,10],[5,9]];
 function partyFromHash(){
@@ -72,26 +55,29 @@ function partyFromHash(){
 window.addEventListener('message',e=>{if(e.data&&e.data.type==='portraits'){window._portraits=e.data.list;if(G&&G.P){G.P.forEach((p,i)=>p.img=e.data.list[i]||null);render()}}});
 // ── 상태
 function init(){
- B={name:'추락한 별의 악의',x:5,y:5,hp:80,mx:80,atk:1,def:2,stock:10,broken:0,st:[]};
- G={round:0,phase:'',over:false,P:[],S:[],atks:[],diceMinus:0,inverted:false,even:false,cheAction:false,seungi:false,sel:0,pick:null,queue:[],allowed:null,extra:0,res:null};
- for(const [x,y] of [[0,-2],[0,2],[-2,0],[2,0],[-2,-2],[2,-2],[-2,2],[2,2]])G.S.push({sw:1,x:5+x,y:5+y,hp:10,mx:10,dead:false});
+ const bid=(location.hash.match(/boss=(\w+)/)||[])[1];
+ BOSS=(window.RAID_BOSSES[bid]||window.RAID_BOSSES.fsm)(E);
+ G={round:0,phase:'',over:false,P:[],S:[],atks:[],diceMinus:0,cheAction:false,sel:0,pick:null,queue:[],allowed:null,extra:0,res:null};
  const PARTY=partyFromHash();
  {const miss=PARTY.filter(p=>p.missing&&p.missing.length);if(miss.length)$('#subhint').textContent='파티 전원을 한 사람이 조작하는 미리보기 · 이 화면에 아직 없는 직업 기술: '+miss.map(p=>p.n+'('+p.missing.join(', ')+')').join(' · ')+' → 일반 기술로만 싸워요';}
  G.P=PARTY.map((j,i)=>({id:i,img:(window._portraits||[])[i]||null,name:j.n,job:j,col:j.col,x:j.pos[0],y:j.pos[1],hp:20,mx:20,sp:0,stock:0,st:[],sk:['mv','smash',...j.sk,'c_def','c_eva','c_clash'],setUsed:0,icpUsed:new Set(),gained:false}));
+ B=BOSS.init(G.P.length);B.hp0=B.hp0||B.mx;
+ document.title=`${B.name} 레이드`;$('#bossTitle')&&($('#bossTitle').textContent=`【${B.name}】 레이드`);
  $('#log').innerHTML='';
  main();
 }
 const alive=()=>G.P.filter(p=>p.hp>0);
-const swords=()=>G.S.filter(s=>!s.dead);
+const objects=()=>BOSS.objects?BOSS.objects():[];
+const untargetable=()=>!!(BOSS.untargetable&&BOSS.untargetable());
 const has=(u,k)=>u.st.some(s=>s.k===k);
 const spMax=u=>10+stat(u,'com');
 function stat(u,k){let v=u.job.stats[k];if(has(u,'epic'))v+=3;for(const s of u.st){if(s.k===k+'Down')v-=s.v;if(s.k===k+'Up')v+=s.v}return v}
 const dealMod=u=>u.st.filter(s=>s.k==='dealUp').length-(has(u,'체공')?1:0);
 const bossDef=()=>Math.max(0,B.def-B.st.filter(s=>s.k==='defDown').reduce((a,s)=>a+s.v,0));
-const bossAtk=()=>B.atk+(G.even?1:0)-B.st.filter(s=>s.k==='atkDown').reduce((a,s)=>a+s.v,0);
+const bossAtk=()=>B.atk+(BOSS.atkBonus?BOSS.atkBonus():0)-B.st.filter(s=>s.k==='atkDown').reduce((a,s)=>a+s.v,0);
 const alliesIn=(u,r)=>alive().filter(a=>cheb(u,a)<=r);
 function addStock(u,n){u.stock+=n;u.gained=true;log(`${u.name} 스톡 +${n}`,'sp')}
-function occ(x,y){if(B.x===x&&B.y===y)return B;return swords().find(s=>s.x===x&&s.y===y)||G.P.find(p=>p.hp>0&&p.x===x&&p.y===y)||null}
+function occ(x,y){if(B.x===x&&B.y===y)return B;return objects().find(s=>s.x===x&&s.y===y)||G.P.find(p=>p.hp>0&&p.x===x&&p.y===y)||null}
 function log(t,c=''){const p=document.createElement('p');p.className=c;p.innerHTML=t;$('#log').append(p);$('#log').scrollTop=1e9}
 function flash(sel){const e=$(sel);if(e){e.classList.remove('hit');void e.offsetWidth;e.classList.add('hit')}}
 
@@ -101,12 +87,11 @@ const shieldOf=u=>u.st.filter(s=>s.k==='shield').reduce((a,s)=>a+s.v,0);
 function dmgPlayer(p,d,src,fixed){if(p.hp<=0||d<=0)return;
  if(!fixed){const sh=u=>u.st.filter(s=>s.k==='shield'&&s.v>0).sort((a,b)=>a.r-b.r);let ab=0;for(const s of sh(p)){const t=Math.min(s.v,d);s.v-=t;d-=t;ab+=t;if(!d)break}p.st=p.st.filter(s=>s.k!=='shield'||s.v>0);if(ab)log(`${p.name} 보호막이 ${ab} 흡수`,'sp');if(d<=0)return}
  p.hp-=d;log(`${p.name} ← <span class="dm">${d} 피해</span> (${src})${p.hp<=0?' · 쓰러짐':''}`);flash('#u'+p.id);if(!alive().length)G.over='lose'}
-function damageBoss(d,src){if(d<=0){log(`${src} → 보스 피해 0`);return 0}B.hp-=d;if(swords().length&&B.hp<1)B.hp=1;log(`${src} → <span class="dm">보스 ${d} 피해</span>${swords().length&&B.hp===1?' (불사)':''}`);flash('#bossTok');if(B.hp<=0&&!swords().length)G.over='win';return d}
-function breakSword(s,why){if(s.dead)return;s.dead=true;B.mx-=5;B.hp-=2;if(swords().length&&B.hp<1)B.hp=1;B.atk+=1;log(`검 파괴(${why}) — 나눠진 영혼: 보스 최대 체력 ${B.mx}, 현재 ${B.hp}, 공격 ${B.atk}`,'dm');overflow();if(B.hp<=0&&!swords().length)G.over='win'}
-function overflow(){while(B.hp>B.mx){const d=B.hp-B.mx;B.hp=B.mx;log(`넘치는 재능! 맵의 모든 대상에게 ${d} 피해`,'dm');alive().forEach(p=>dmgPlayer(p,d,'넘치는 재능'));swords().forEach(s=>{s.hp-=d;if(s.hp<=0)breakSword(s,'넘치는 재능')})}}
+// 보스 피해·검 같은 맵 오브젝트 피해는 보스 파일이 처리해요 (불사, 보호막 등)
+function damageBoss(d,src,u,fixed){return BOSS.damage(d,src,u,fixed)}
 function hitEnemy(u,t,v,fixed,label){
- if(t===B){const d=fixed?v:Math.max(0,v-bossDef());return damageBoss(d,`${u.name} ${label}`)}
- const d=Math.max(0,v);t.hp-=d;log(`${u.name} ${label} → <span class="dm">검 ${d} 피해</span>`);if(t.hp<=0)breakSword(t,u.name);return d;
+ if(t===B){const d=fixed?v:Math.max(0,v-bossDef());return damageBoss(d,`${u.name} ${label}`,u,fixed)}
+ return BOSS.hitObject(u,t,v,label);
 }
 function stockBreak(n,u,extra=''){
  const a=Math.min(n,B.stock);B.stock-=a;B.broken+=a;log(`${u.name} ${extra} → 보스 스톡 ${a}개 파괴 (${B.broken}/10)`,'sp');
@@ -117,37 +102,11 @@ function stockBreak(n,u,extra=''){
 }
 function roll(n,fix){return Array.from({length:n},()=>fix||d6())}
 
-// ── 라운드 시작
-function revealAttacks(){
- const idx=[...BA.keys()].sort(()=>Math.random()-.5).slice(0,2);
- const invN=G.inverted?Math.floor(Math.random()*2):-1;
- G.atks=idx.map((i,n)=>{
-  const a=BA[i],t=pick(alive());let offs,cx,cy;
-  if(a.c==='boss'){const dx=t.x-B.x,dy=t.y-B.y;const d=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1];offs=a.f(d);cx=B.x;cy=B.y}
-  else{offs=a.f();cx=t.x;cy=t.y;
-   if(a.rot){const dx=B.x-t.x,dy=B.y-t.y;const d=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1];
-    const R=d[1]===1?([x,y])=>[x,y]:d[1]===-1?([x,y])=>[-x,-y]:d[0]===1?([x,y])=>[y,-x]:([x,y])=>[-y,x];offs=offs.map(R)}}
-  let tiles=new Set(offs.map(([x,y])=>[cx+x,cy+y]).filter(([x,y])=>inMap(x,y)&&!(x===B.x&&y===B.y)).map(([x,y])=>K(x,y)));
-  const isInv=n===invN;
-  if(isInv){const inv=new Set();for(let x=0;x<W;x++)for(let y=0;y<H;y++){const k=K(x,y);if(!tiles.has(k)&&!(x===B.x&&y===B.y))inv.add(k)}tiles=inv}
-  return{a,t,tiles,cancel:false,slot:n?'B':'A',inv:isInv};
- });
- G.atks.forEach(x=>log(`보스 예고 ${x.slot}: <b>${x.a.n}</b> (1D6+${x.a.tier-1}, 위험도 ${x.a.dg}) → ${x.t.name}${x.inv?' · 역수검: 범위 반전, 맞으면 [체공]':''}`));
-}
-function seungi(){
- if(G.seungi)return;const cs=alive().filter(p=>has(p,'체공'));if(!cs.length)return;
- G.seungi=true;const per=Math.floor(14/cs.length);log(`승기 포착! [체공] ${cs.length}명에게 14 피해 분배 (각 ${per})`,'dm');cs.forEach(p=>dmgPlayer(p,per,'승기 포착'));
-}
+// ── 라운드 시작 (공통: 자원 회복·보스 스톡 10 / 보스 고유: 예고·라운드 시작 기술)
 async function roundStart(){
- G.round++;G.inverted=G.round%2===0;G.even=!G.inverted;G.diceMinus=0;G.seungi=false;B.stock=10;B.broken=0;
+ G.round++;G.diceMinus=0;G.atks=[];B.stock=10;B.broken=0;
  for(const p of alive()){if(p.sp<spMax(p))p.sp=spMax(p);if(p.stock<5)p.stock=5;p.setUsed=0;p.icpUsed=new Set()}
- log(`라운드 ${G.round} — ${G.inverted?'역수검(공격 1개 범위 반전, 그 공격에 맞으면 [체공])':'양손잡기(공격 +1, 밀어내기)'}`,'rd');
- revealAttacks();
- G.phase='START';render();await sleep(500);
- const near=alive().filter(p=>cheb(p,B)<=1);
- if(near.length){log('지각파쇄 — 보스 1칸 안 피해 1');near.forEach(p=>dmgPlayer(p,1,'지각파쇄'));if(near.length===1&&near[0].hp>0){near[0].st.push({k:'체공',r:1});log(`${near[0].name} [체공]`,'dm')}}
- for(const s of swords()){const ps=alive().filter(p=>cheb(p,s)<=1);if(ps.length){ps.forEach(p=>dmgPlayer(p,1,'낙성검 고정',true))}}
- seungi();render();await sleep(400);
+ await BOSS.roundStart();
 }
 
 // ── 세팅·액션 공통
@@ -158,8 +117,8 @@ function reach(u,n){
  return out;
 }
 function candidates(u,s){
- if(s.tgt==='enemy')return[B,...swords()].filter(t=>cheb(u,t)<=s.range);
- if(s.tgt==='boss')return cheb(u,B)<=s.range?[B]:[];
+ if(s.tgt==='enemy')return[...(untargetable()?[]:[B]),...objects()].filter(t=>cheb(u,t)<=s.range);
+ if(s.tgt==='boss')return !untargetable()&&cheb(u,B)<=s.range?[B]:[];
  if(s.tgt==='ally')return alliesIn(u,s.range);
  if(s.tgt==='move')return has(u,'속박')?[]:reach(u,s.range);
  return null;
@@ -178,6 +137,7 @@ function doAction(e){
  const u=e.u,s=SK[e.k];if(u.hp<=0)return;
  const dn=s.dice||0;
  if(u.sp<s.sp||u.stock<dn){log(`${u.name} ${s.n} — 자원 부족으로 불발`);return}
+ if(e.t===B&&untargetable()){log(`${u.name} ${s.n} — 보스가 대상 지정 불가 상태라 불발`);return}
  if(e.t&&(e.t.dead||(e.t!==B&&e.t.sw&&e.t.dead)||cheb(u,e.t)>s.range)){log(`${u.name} ${s.n} — 대상 없음/사거리 밖으로 불발`);return}
  u.sp-=s.sp;u.stock-=dn;
  if(s.blue){const n=u.stock;u.stock=0;hitEnemy(u,e.t,n*3,true,`${s.n}(스톡 ${n}×3 고정)`);return}
@@ -189,6 +149,7 @@ function doAction(e){
 function waitBtn(){return new Promise(r=>G.res=r)}
 async function actionPhase(){
  G.extra=0;G.allowed=null;
+ if(BOSS.actionStart){await BOSS.actionStart();if(G.over)return}
  for(;;){
   G.queue=[];G.phase='ACT';render();await waitBtn();
   G.P.forEach(u=>u.gained=false);
@@ -239,7 +200,7 @@ async function resolveHit(p,V,a){
   const ok=await ask(`<h2>수정 방벽</h2><p><b>${p.name}</b>이(가) <b>${a.a.n}</b>(공격 값 ${V})에 맞습니다. ${g.name}이(가) 1D6만큼 피해를 줄일까요? (SP 3, 스톡 1)</p>`,[{t:'사용',v:1,cls:'icb'},{t:'사용 안 함',v:0}]);
   if(ok){g.sp-=3;g.stock-=1;const r=d6();reduce+=r;log(`${g.name} 수정 방벽 [${r}] → ${p.name} 피해 ${r} 감소`,'sp')}
  }
- const head=`<h2>인터셉트 — ${p.name}</h2><p><b>${a.a.n}</b> · 공격 값 <b>${V}</b>${reduce?` · 수정 방벽 -${reduce}`:''}<br>HP ${p.hp} · SP ${p.sp} · 스톡 ${p.stock}${a.inv?'<br>역수검: 이 공격에 맞으면 [체공]':''}${G.even?'<br>양손잡기: 피해/2칸 밀려남':''}</p>`;
+ const head=`<h2>인터셉트 — ${p.name}</h2><p><b>${a.a.n}</b> · 공격 값 <b>${V}</b>${reduce?` · 수정 방벽 -${reduce}`:''}<br>HP ${p.hp} · SP ${p.sp} · 스톡 ${p.stock}${BOSS.hitNote?BOSS.hitNote(a):''}</p>`;
  const c=await hitChoice(p,V,head);
  let dmg=V,ev=false;
  if(c.k==='def'){p.stock--;const r=d6();const tot=r+stat(p,'def');dmg=Math.max(0,V-tot);log(`${p.name} 방어 [${r}]+${stat(p,'def')} = ${tot}`,'sp')}
@@ -247,14 +208,13 @@ async function resolveHit(p,V,a){
  else if(c.k==='clash'){const s=SK[c.s];p.sp-=s.sp;p.stock-=s.dice||0;const r=roll(s.dice||0,s.fix);const val=s.dmg(r)+stat(p,'atk');log(`${p.name} 격돌 ${s.n}[${r.join('·')}]+${stat(p,'atk')} = ${val} vs ${V}`,'sp');
   if(val>V){dmg=0;ev=true;const dealt=hitEnemy(p,B,val-V,false,'격돌');s.post&&s.post(p,B,dealt)}else log('격돌 실패')}
  dmg=Math.max(0,dmg-reduce);
- if(!ev){dmgPlayer(p,dmg,a.a.n);if(p.hp>0&&a.inv&&!has(p,'체공')){p.st.push({k:'체공',r:1});log(`${p.name} [체공]`,'dm')}
-  if(p.hp>0&&G.even&&dmg>=2)knock(p,Math.floor(dmg/2))}
+ if(!ev){dmgPlayer(p,dmg,a.a.n);BOSS.afterHit&&BOSS.afterHit(p,dmg,a)}
  else log(`${p.name} 피해 없음`);
  render();
 }
-function knock(p,n){const dx=Math.sign(p.x-B.x),dy=Math.sign(p.y-B.y);let m=0;for(let i=0;i<n;i++){const nx=p.x+dx,ny=p.y+dy;if(!inMap(nx,ny)||occ(nx,ny))break;p.x=nx;p.y=ny;m++}if(m)log(`${p.name} ${m}칸 밀려남`)}
 async function bossPhase(){
  G.phase='BOSS';render();
+ if(BOSS.canAttack&&!BOSS.canAttack()){log(BOSS.noAttackMsg||'보스가 공격하지 못해요.','ic');return}
  const list=G.atks.filter(a=>!a.cancel).sort((a,b)=>b.a.dg-a.a.dg);
  if(!list.length)log('보스 기술이 모두 취소됨!','ic');
  for(const a of list){
@@ -262,32 +222,27 @@ async function bossPhase(){
   log(`보스 ${a.slot}: <b>${a.a.n}</b> [${r}]+${a.a.tier-1}+공격 ${bossAtk()}${G.diceMinus?'-1':''} = 공격 값 ${V}`,'dm');
   const hits=alive().filter(p=>a.tiles.has(K(p.x,p.y)));
   if(!hits.length){log('범위 안에 아무도 없음');await sleep(300);continue}
+  BOSS.onTargets&&BOSS.onTargets(hits);
   for(const p of hits){if(p.hp>0)await resolveHit(p,V,a);if(G.over)return}
  }
- seungi();
+ BOSS.afterAttacks&&BOSS.afterAttacks();
 }
 async function roundEnd(){
  if(G.over)return;
- let pendBind=null;
- if(!alive().some(p=>cheb(p,B)<=1)){
-  const ps=alive();const m=Math.min(...ps.map(p=>cheb(p,B)));const t=pick(ps.filter(p=>cheb(p,B)===m));
-  const spots=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const x=t.x+dx,y=t.y+dy;if((dx||dy)&&inMap(x,y)&&!occ(x,y))spots.push({x,y})}
-  if(spots.length){spots.sort((a,b)=>cheb(a,B)-cheb(b,B));B.x=spots[0].x;B.y=spots[0].y}
-  pendBind=t;log(`대상 선언! 보스가 ${t.name} 옆으로 이동하고 [속박]`,'dm');
- }
- if(G.round===5&&swords().length){log('별의 무덤 — 모든 검 회수, [체공]이 이제 액션 턴을 막음','dm');for(const s of swords()){breakSword(s,'회수');if(G.over)break}G.cheAction=true}
+ const post=BOSS.roundEnd?await BOSS.roundEnd():null;
+ if(G.over)return;
  for(const u of [...G.P,B]){
   const pend=u.st.filter(s=>s.k.endsWith('Pend'));u.st=u.st.filter(s=>!s.k.endsWith('Pend'));
   u.st.forEach(s=>s.r--);u.st=u.st.filter(s=>s.r>0);
   pend.forEach(s=>u.st.push(s.k==='rhapPend'?{k:'dealUp',r:1,song:1}:{k:'epic',r:1}));
  }
- if(pendBind)pendBind.st.push({k:'속박',r:1});
+ post&&post();
  render();await sleep(400);
 }
 async function main(){
  log('배치 단계 — 캐릭터를 고르고 맵의 빈 칸을 눌러 시작 위치를 정하세요.','rd');
  G.phase='DEPLOY';G.sel=0;render();await waitBtn();
- log('전투 시작 — 검 8자루가 남아 있는 한 보스는 쓰러지지 않습니다.','rd');
+ log(BOSS.intro,'rd');
  while(!G.over){
   await roundStart();if(G.over)break;
   G.phase='SET';G.pick=null;render();await waitBtn();if(G.over)break;
@@ -303,14 +258,13 @@ const tierDots=n=>'◆'.repeat(n)+'◇'.repeat(3-n);
 function render(){
  if(G.phase==='DEPLOY'){const u=G.P[G.sel];const c=[];for(let x=0;x<W;x++)for(let y=0;y<H;y++)if(!occ(x,y))c.push({x,y});G.pick={c,cb:t=>{u.x=t.x;u.y=t.y;G.sel=(G.sel+1)%G.P.length;render()}}}
  const ph={DEPLOY:'배치',START:'라운드 시작',SET:'세팅 턴',ACT:G.extra?'추가 입력':'액션 턴',BOSS:'보스 공격',END:'종료'};
- $('#chips').innerHTML=`<span class="chip on">라운드 ${G.round}</span><span class="chip on">${ph[G.phase]||''}</span>${G.inverted?'<span class="chip warn">역수검</span>':''}${G.even?'<span class="chip warn">양손잡기</span>':''}${G.cheAction?'<span class="chip warn">별의 무덤 이후</span>':''}`;
- const sw=swords().length;
+ $('#chips').innerHTML=`<span class="chip on">라운드 ${G.round}</span><span class="chip on">${ph[G.phase]||''}</span>${BOSS.chips?BOSS.chips():''}`;
  $('#boss').innerHTML=`<div><h2 style="font-size:20px">【${B.name}】</h2>
-  <div class="row"><span>HP ${Math.max(0,B.hp)} / 최대 ${B.mx}${sw?' · 불사':''}</span><span>공격 ${bossAtk()} · 방어 ${bossDef()}</span></div>
-  <div class="bar big"><i style="width:${Math.max(0,B.hp)/80*100}%;background:var(--boss)"></i></div>
-  <div class="row"><span>검 ${sw}/8</span><span>스톡 ${B.stock} (파괴 ${B.broken}, 5개마다 기술 취소)</span></div>
+  <div class="row"><span>HP ${Math.max(0,B.hp)} / 최대 ${B.mx}${BOSS.hpNote?BOSS.hpNote():''}</span><span>공격 ${bossAtk()} · 방어 ${bossDef()}</span></div>
+  <div class="bar big"><i style="width:${Math.min(100,Math.max(0,B.hp)/B.hp0*100)}%;background:var(--boss)"></i></div>
+  ${BOSS.panelRows?BOSS.panelRows():`<div class="row"><span></span><span>스톡 ${B.stock} (파괴 ${B.broken}, 5개마다 기술 취소)</span></div>`}
   <div class="pips">${Array.from({length:10},(_,i)=>`<i class="${i<B.stock?'':'x'}"></i>`).join('')}</div></div>
-  <div class="atks">${G.atks.map(a=>`<div class="atk ${a.cancel?'cancel':''}" style="--c:${a.slot==='A'?'var(--boss)':'var(--a2)'}"><b>${a.slot}. ${a.a.n}</b> <span style="color:var(--mute)">위험도 ${a.a.dg}</span><br>1D6+${a.a.tier-1}+공격 · ${a.a.c==='boss'?'근거리 · 보스 기준':'원거리 · 대상 기준'} → ${a.t.name}${a.inv?' · <b>역수검 반전 · 맞으면 [체공]</b>':''}</div>`).join('')||'<div class="hint">예고 없음</div>'}</div>`;
+  <div class="atks">${(BOSS.extraAtks?BOSS.extraAtks():'')}${G.atks.map(a=>`<div class="atk ${a.cancel?'cancel':''}" style="--c:${a.slot==='A'?'var(--boss)':'var(--a2)'}"><b>${a.slot}. ${a.a.n}</b> <span style="color:var(--mute)">위험도 ${a.a.dg}</span><br>1D6+${a.a.tier-1}+공격 · ${a.a.c==='boss'?'근거리 · 보스 기준':'원거리 · 대상 기준'} → ${a.t.name}${a.inv?' · <b>역수검 반전 · 맞으면 [체공]</b>':''}</div>`).join('')||(BOSS.extraAtks&&BOSS.extraAtks()?'':'<div class="hint">예고 없음</div>')}</div>`;
  const pk=G.pick?new Map(G.pick.c.map(t=>[K(t.x,t.y),t])):null;
  let h='';
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -318,10 +272,10 @@ function render(){
   G.atks.forEach(a=>{if(!a.cancel&&a.tiles.has(k))cls.push('d'+a.slot)});
   if(pk&&pk.has(k))cls.push('pick');
   let tok='';
-  if(B.x===x&&B.y===y)tok=`<div class="tok bs" id="bossTok">${bossSvg}</div>`;
-  const s=G.S.find(s=>!s.dead&&s.x===x&&s.y===y);if(s)tok=`<div class="tok sw">${swordSvg}<span>${s.hp}</span></div>`;
+  if(B.x===x&&B.y===y)tok=`<div class="tok bs ${untargetable()?'ghost':''}" id="bossTok">${BOSS.svg}</div>`;
+  if(BOSS.objToken){const o=BOSS.objToken(x,y);if(o)tok=o}
   const p=G.P.find(p=>p.x===x&&p.y===y&&(p.hp>0||!occ(x,y)));
-  if(p)tok=`<div class="tok pl ${G.sel===p.id&&G.phase!=='END'?'sel':''} ${p.hp<=0?'dead':''}" id="u${p.id}" style="background:${p.img?`center/cover url('${p.img}')`:p.col};${p.img?`box-shadow:0 0 0 3px ${p.col}`:''}">${p.img?'':p.job.n[0]}<div class="mb"><i style="width:${Math.max(0,p.hp)/p.mx*100}%"></i></div>${has(p,'체공')?'<span class="stt">체공</span>':has(p,'속박')?'<span class="stt">속박</span>':''}</div>`;
+  if(p)tok=`<div class="tok pl ${G.sel===p.id&&G.phase!=='END'?'sel':''} ${p.hp<=0?'dead':''}" id="u${p.id}" style="background:${p.img?`center/cover url('${p.img}')`:p.col};${p.img?`box-shadow:0 0 0 3px ${p.col}`:''}">${p.img?'':p.job.n[0]}<div class="mb"><i style="width:${Math.max(0,p.hp)/p.mx*100}%"></i></div>${has(p,'체공')?'<span class="stt">체공</span>':has(p,'속박')?'<span class="stt">속박</span>':BOSS.tokenTag?BOSS.tokenTag(p):''}</div>`;
   h+=`<div class="${cls.join(' ')}" data-x="${x}" data-y="${y}">${tok}</div>`;
  }
  $('#map').innerHTML=h;
@@ -331,7 +285,7 @@ function render(){
   <div class="bar"><i style="width:${Math.max(0,p.hp)/p.mx*100}%;background:var(--hp)"></i></div>
   <div class="row"><span>스톡 ${p.stock}${pl.dice?` (예약 ${pl.dice})`:''}</span><span>세팅 ${p.setUsed}/2</span></div>
   <div class="pips">${Array.from({length:Math.max(5,p.stock)},(_,i)=>`<i class="${i<p.stock?'':'x'}"></i>`).join('')}</div>
-  <div>${[...new Set(p.st.map(s=>`<span class="tag ${['체공','속박'].includes(s.k)?'bad':''}">${({shield:'보호막 '+shieldOf(p),evaUp:'회피+1',dealUp:'주는 피해+1',epic:'스탯+3',rhapPend:'랩소디(다음 라운드)',epicPend:'서사시(다음 라운드)'})[s.k]||s.k}</span>`))].join('')}</div></div>`}).join('');
+  <div>${[...new Set(p.st.map(s=>`<span class="tag ${['체공','속박','업'].includes(s.k)?'bad':''}">${({shield:'보호막 '+shieldOf(p),evaUp:'회피+1',dealUp:'주는 피해+1',epic:'스탯+3',rhapPend:'랩소디(다음 라운드)',epicPend:'서사시(다음 라운드)',업:'업 '+s.v})[s.k]||s.k}</span>`))].join('')}</div></div>`}).join('');
  renderCtrl();
  $('#map').onclick=e=>{const t=e.target.closest('.t');if(!t||!G.pick)return;const o=G.pick.c.find(c=>c.x===+t.dataset.x&&c.y===+t.dataset.y);if(o){const cb=G.pick.cb;G.pick=null;cb(o)}};
  $('#party').querySelectorAll('[data-p]').forEach(d=>d.onclick=()=>{G.sel=+d.dataset.p;G.pick=null;render()});
@@ -352,7 +306,7 @@ function renderCtrl(){
  const tabs=`<div class="tabs">${G.P.map(p=>`<button data-sel="${p.id}" class="${G.sel===p.id?'sel':''}" ${p.hp<=0?'disabled':''}>${p.name}</button>`).join('')}</div>`;
  const bindTabs=()=>c.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{G.sel=+b.dataset.sel;G.pick=null;render()});
  if(G.phase==='DEPLOY'){
-  c.innerHTML=`<h2>시작 위치 배치</h2>${tabs}<div class="hint">${u.name}을(를) 놓을 칸을 맵에서 누르세요(청록 칸). 놓으면 다음 캐릭터로 넘어가요. 보스 1칸 안이나 검 옆도 고를 수 있지만, 라운드 시작에 지각파쇄·낙성검 피해를 받아요.</div><div class="acts" style="margin-top:10px"><button class="go" id="done">배치 완료 → 전투 시작</button></div>`;
+  c.innerHTML=`<h2>시작 위치 배치</h2>${tabs}<div class="hint">${u.name}을(를) 놓을 칸을 맵에서 누르세요(청록 칸). 놓으면 다음 캐릭터로 넘어가요. ${BOSS.deployHint||''}</div><div class="acts" style="margin-top:10px"><button class="go" id="done">배치 완료 → 전투 시작</button></div>`;
   bindTabs();$('#done').onclick=()=>{G.pick=null;G.res()};return;
  }
  if(G.phase==='SET'){
@@ -399,5 +353,8 @@ function renderCtrl(){
  }
  c.innerHTML=`<div class="hint">${G.phase==='BOSS'?'보스 공격 처리 중… 공격받는 캐릭터의 인터셉트 창이 뜹니다.':'진행 중…'}</div>`;
 }
+// ── 보스 파일에 넘기는 엔진 도구
+const E={get G(){return G},get B(){return B},W,H,K,inMap,cheb,pick,d6,roll,sleep,log,flash,ask,alive,has,stat,spMax,dmgPlayer,heal,occ,SK,bossAtk,bossDef,shieldOf,render:()=>render()};
+if(/debug/.test(location.hash))window.__raid=E; // 시험용: 주소에 #debug 가 있을 때만
 init();
 }
