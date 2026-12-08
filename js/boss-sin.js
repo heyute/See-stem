@@ -53,7 +53,7 @@ RAID_BOSSES.sin=E=>{
  const R={
   id:'sin',svg,
   init(n){const G=E.G;G.curT=new Set();G.lastT=new Set();G.rand=null;
-   const hp=40+n*10;
+   const hp=40+n*30;
    return{name:INFO.name,x:5,y:3,hp,mx:hp,hp0:hp,atk:n,def:0,stock:10,broken:0,st:[],sin:0,void:false,shield:0,shieldMax:0,untarget:false,pendingFate:false,stun:0}},
   intro:'전투 시작 — 【여덟 번째 죄악】은 라운드가 끝날 때마다 죄를 쌓아 강해져요. 빨리 쓰러뜨리세요!',
   deployHint:'보스는 4행 6열에 있어요. 어디든 빈 칸에 놓을 수 있어요.',
