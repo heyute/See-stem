@@ -54,7 +54,7 @@ const API={
  async logout(){await CLOUD.flush();CLOUD.stop();try{const {U,auth}=await CLOUD.init();await U.signOut(auth)}catch(e){}},
  async reset(email){const {U,auth}=await CLOUD.init();try{await U.sendPasswordResetEmail(auth,email)}catch(e){throw new Error(fbErr(e))}}
 };
-function authPanel(w){$('#authMain').hidden=w!=='main';$('#verifyBox').hidden=w!=='verify';$('#idBox').hidden=w!=='id';if(w!=='verify')clearInterval(vPoll)}
+function authPanel(w){$('#authMain').hidden=w!=='main';$('#verifyBox').hidden=w!=='verify';$('#idBox').hidden=w!=='id';$('#resetBox').hidden=w!=='reset';if(w!=='verify')clearInterval(vPoll)}
 let vPoll=null,vLast=0,vSendErr='';
 // 로그인 뒤: 인증 확인 → 아이디 확인 → 입장
 async function afterAuth(){const {auth,D,db}=CLOUD.fb;const u=auth.currentUser;if(!u){authPanel('main');return}
@@ -71,8 +71,18 @@ $('#vResend').onclick=async()=>{const left=60-Math.floor((Date.now()-vLast)/1000
 $('#vOut').onclick=async()=>{clearInterval(vPoll);try{await CLOUD.fb.U.signOut(CLOUD.fb.auth)}catch(e){}authPanel('main');setMode('in')};
 $('#idGo').onclick=async()=>{const id=$('#uid2').value.trim().toLowerCase(),er=$('#idErr');if(!ID_RE.test(id)){er.textContent='아이디는 영문 소문자·숫자·밑줄 4~16자예요.';return}
  const b=$('#idGo');b.disabled=true;try{if(await API.idTaken(id)){er.textContent='이미 쓰고 있는 아이디예요.';return}await API.claimId(CLOUD.fb.auth.currentUser.uid,id);er.textContent='';await afterAuth()}catch(e){er.textContent=fbErr(e)}finally{b.disabled=false}};
-$('#forgotPw').onclick=async()=>{const em=$('#uem').value.trim(),err=$('#authErr');if(!EMAIL_RE.test(em)){err.textContent='위에 가입한 이메일을 입력한 뒤 눌러 주세요.';$('#uem').focus();return}
- try{await API.reset(em);err.textContent='';toast('비밀번호 재설정 메일을 보냈어요. 메일함을 확인해 주세요.')}catch(e){err.textContent=e.message}};
+// ── 비밀번호 찾기: 이메일 입력 → 재설정 메일 → (메일 링크에서 새 비밀번호) → 로그인
+let rsLast=0,rsMailSent='';
+function rsShow(done){$('#rsAsk').hidden=done;$('#rsDone').hidden=!done;$('#rsResend').hidden=!done;$('#rsErr').textContent='';$('#rsErr2').textContent=''}
+async function rsSend(em,errEl){const left=60-Math.floor((Date.now()-rsLast)/1000);if(rsMailSent===em&&left>0){errEl.textContent=`${left}초 뒤에 다시 보낼 수 있어요.`;return false}
+ await API.reset(em);rsLast=Date.now();rsMailSent=em;return true}
+$('#forgotPw').onclick=()=>{$('#rsMail').value=$('#uem').value.trim();$('#authErr').textContent='';rsShow(false);authPanel('reset');$('#rsMail').focus()};
+$('#rsForm').onsubmit=async ev=>{ev.preventDefault();const em=$('#rsMail').value.trim(),err=$('#rsErr'),b=$('#rsGo');
+ if(!EMAIL_RE.test(em)){err.textContent=em?'이메일 주소 형식이 맞지 않아요.':'이메일을 입력해 주세요.';$('#rsMail').focus();return}
+ b.disabled=true;b.textContent='보내는 중…';try{if(await rsSend(em,err)){$('#rsTo').textContent=em;rsShow(true)}}catch(e){err.textContent=e.message}finally{b.disabled=false;b.textContent='재설정 메일 보내기'}};
+$('#rsResend').onclick=async()=>{const err=$('#rsErr2');try{if(await rsSend(rsMailSent,err)){err.textContent='';toast('재설정 메일을 다시 보냈어요.')}}catch(e){err.textContent=e.message}};
+const rsToLogin=()=>{const em=$('#rsMail').value.trim();authPanel('main');setMode('in');if(em)$('#uem').value=em;$('#upw').value='';$('#upw').focus()};
+$('#rsLogin').onclick=rsToLogin;$('#rsBack').onclick=rsToLogin;
 async function enterCloud(id){const {auth}=CLOUD.fb;const moved=await CLOUD.load(auth.currentUser.uid,id);USER=id;
  await CLOUD.claim(async()=>{closeDM();USER=null;try{await CLOUD.fb.U.signOut(CLOUD.fb.auth)}catch(e){}view('auth');authPanel('main');setMode('in');$('#authErr').textContent='다른 곳에서 같은 계정으로 접속해서 여기서는 로그아웃했어요.'});
  syncMark('ok');enter(id);if(moved)setTimeout(()=>toast('이 브라우저에 있던 예전 기록을 서버로 옮겼어요.'),900)}

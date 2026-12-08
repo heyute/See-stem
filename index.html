@@ -6,7 +6,7 @@
 <title>스템 생성 — 시 스템 :: 딥 다이브</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261121b">
+<link rel="stylesheet" href="css/style.css?v=20261208a">
 </head>
 <body>
 <div class="auth" id="auth">
@@ -23,7 +23,7 @@
    <div class="autherr" id="authErr" role="alert"></div>
    <button class="go" id="authGo" type="submit">로그인</button>
   </form>
-  <div class="hint" id="authNote" style="margin-top:14px"><button type="button" class="linkbtn" id="forgotPw">비밀번호를 잊었어요</button></div>
+  <div class="hint" id="authNote" style="margin-top:14px;text-align:center"><button type="button" class="linkbtn" id="forgotPw">비밀번호 찾기</button></div>
   </div>
   <div id="verifyBox" hidden>
    <h2 style="margin:14px 0 6px">이메일 인증</h2>
@@ -31,6 +31,25 @@
    <div class="autherr" id="vErr" role="alert"></div>
    <button class="go" id="vCheck" type="button" style="width:100%">인증했어요</button>
    <div class="row" style="justify-content:space-between;margin-top:10px"><button type="button" class="linkbtn" id="vResend">메일 다시 보내기</button><button type="button" class="linkbtn" id="vOut">다른 계정으로 로그인</button></div>
+  </div>
+  <div id="resetBox" hidden>
+   <h2 style="margin:14px 0 6px">비밀번호 찾기</h2>
+   <div id="rsAsk">
+    <p class="hint">가입할 때 쓴 이메일을 입력하면, 새 비밀번호를 정할 수 있는 링크를 메일로 보내 드려요.</p>
+    <form id="rsForm" novalidate>
+     <label class="fld"><span>이메일</span><input type="email" id="rsMail" autocomplete="email" maxlength="120" spellcheck="false" autocapitalize="off"></label>
+     <div class="autherr" id="rsErr" role="alert"></div>
+     <button class="go" id="rsGo" type="submit" style="width:100%">재설정 메일 보내기</button>
+    </form>
+   </div>
+   <div id="rsDone" hidden>
+    <p class="hint"><b id="rsTo"></b>(으)로 비밀번호 재설정 메일을 보냈어요.</p>
+    <ol class="hint rssteps"><li>메일의 링크를 눌러요. 메일이 안 보이면 <b>스팸함</b>도 확인해 주세요.</li><li>열린 화면에서 <b>새 비밀번호</b>를 정해요. (8자 이상, 영문과 숫자를 섞어 주세요)</li><li>여기로 돌아와 새 비밀번호로 로그인해요.</li></ol>
+    <p class="sub" style="font-size:12px">가입되지 않은 이메일이면 메일이 가지 않아요.</p>
+    <div class="autherr" id="rsErr2" role="alert"></div>
+    <button class="go" id="rsLogin" type="button" style="width:100%">로그인하러 가기</button>
+   </div>
+   <div class="row" style="justify-content:space-between;margin-top:10px"><button type="button" class="linkbtn" id="rsResend" hidden>메일 다시 보내기</button><button type="button" class="linkbtn" id="rsBack">로그인으로 돌아가기</button></div>
   </div>
   <div id="idBox" hidden>
    <h2 style="margin:14px 0 6px">아이디 정하기</h2>
@@ -128,22 +147,22 @@
 <div class="umenu" id="umenu" hidden role="menu"></div>
 <div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitleH" id="mbox"></div></div>
 <div class="toast" id="toast"></div>
-<script src="js/explore.js?v=20261121b"></script>
-<script src="data/skills.js?v=20261121b"></script>
-<script src="js/core.js?v=20261121b"></script>
-<script src="js/creator.js?v=20261121b"></script>
-<script src="js/auth.js?v=20261121b"></script>
-<script src="js/lobby.js?v=20261121b"></script>
-<script src="js/shop.js?v=20261121b"></script>
-<script src="js/achv.js?v=20261121b"></script>
-<script src="js/skilldb.js?v=20261121b"></script>
-<script src="js/social.js?v=20261121b"></script>
-<script src="js/explore-ui.js?v=20261121b"></script>
-<script src="js/season.js?v=20261121b"></script>
-<script src="js/raid-room.js?v=20261121b"></script>
-<script src="js/raid-chat.js?v=20261121b"></script>
-<script src="js/mail.js?v=20261121b"></script>
-<script src="js/misc.js?v=20261121b"></script>
-<script src="js/main.js?v=20261121b"></script>
+<script src="js/explore.js?v=20261208a"></script>
+<script src="data/skills.js?v=20261208a"></script>
+<script src="js/core.js?v=20261208a"></script>
+<script src="js/creator.js?v=20261208a"></script>
+<script src="js/auth.js?v=20261208a"></script>
+<script src="js/lobby.js?v=20261208a"></script>
+<script src="js/shop.js?v=20261208a"></script>
+<script src="js/achv.js?v=20261208a"></script>
+<script src="js/skilldb.js?v=20261208a"></script>
+<script src="js/social.js?v=20261208a"></script>
+<script src="js/explore-ui.js?v=20261208a"></script>
+<script src="js/season.js?v=20261208a"></script>
+<script src="js/raid-room.js?v=20261208a"></script>
+<script src="js/raid-chat.js?v=20261208a"></script>
+<script src="js/mail.js?v=20261208a"></script>
+<script src="js/misc.js?v=20261208a"></script>
+<script src="js/main.js?v=20261208a"></script>
 </body>
 </html>
