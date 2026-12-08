@@ -7,8 +7,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#efe9df,#121015);--panel:light-dark(#fffaf2,#1c1920);--line:light-dark(#d8ccbb,#352f3b);--ink:light-dark(#1d1820,#efe8dc);--mute:light-dark(#6d6460,#a59c96);--boss:#c0304a;--a2:#d98a1c;--ic:light-dark(#0e8f89,#2fd3c9);--hp:light-dark(#2f9a4a,#4cc767);--sp:light-dark(#2d62c4,#6b9cff);--st:light-dark(#b07a12,#f0b43a);--g1:light-dark(#ddd3c2,#24202a);--g2:light-dark(#d4c9b6,#1f1b24)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,.disp{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.1}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.disp{font-family:"Black Han Sans","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-weight:400;margin:0;line-height:1.1}
 h1{font-size:clamp(24px,3.6vw,34px)}
 .wrap{max-width:1280px;margin:0 auto;padding:clamp(12px,2.5vw,24px) max(2.5vw,10px)}
 .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between;margin-bottom:10px}

@@ -6,8 +6,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#efe9df,#121015);--panel:light-dark(#fffaf2,#1c1920);--line:light-dark(#d8ccbb,#352f3b);--ink:light-dark(#1d1820,#efe8dc);--mute:light-dark(#6d6460,#a59c96);--ic:light-dark(#0e8f89,#2fd3c9);--bad:#c0304a;--gold:light-dark(#9a6b0d,#f0b43a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.disp{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.15}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Black Han Sans","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-weight:400;margin:0;line-height:1.15}
 h1{font-size:clamp(26px,3.6vw,36px)}
 h2{font-size:22px;margin-bottom:4px}
 h3{font-size:18px}

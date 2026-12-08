@@ -13,6 +13,11 @@
 | `css/style.css`, `css/raid.css` | 스타일 |
 | `data/skills.js` | 기술 데이터(시트에서 생성, 직접 고치지 않음) |
 | `data/database.rules.json` | Firebase Realtime Database 보안 규칙(콘솔 → 규칙 탭에 붙여 넣고 게시) |
+| `js/integrity.js` | 바깥 리소스의 해시 기록(자동 생성, 직접 고치지 않음) |
+| `js/verify.js` | 바깥 리소스를 쓰기 전에 해시를 대조 |
+| `js/vendor/firebase-11.0.2/` | Firebase SDK 사본(app·auth·database) + 라이선스 |
+| `assets/fonts/` | 글꼴 사본(Black Han Sans, Noto Sans KR) + 라이선스 |
+| `tools/` | 해시 기록 도구(`external.json` 출처 기록, `integrity.py`). 나루에 올리지 않음 |
 | `js/explore.js` | 탐사 엔진(DOM 없음) |
 | `js/core.js` | 공통 도구 · 직업·종족 데이터 |
 | `js/creator.js` | 캐릭터 만들기 |
@@ -24,6 +29,20 @@
 | `js/raid-room.js` / `js/raid-chat.js` / `js/raid-battle.js` | 레이드 대기실 / 파티 채팅 / 전투 |
 | `js/mail.js` / `js/misc.js` | 우편·GM / 확인창·신고·이탈 제재 |
 | `js/main.js` | 시작 처리 (맨 마지막에 불러와야 함) |
+
+## 바깥 리소스 규칙 (해시 기록·검증)
+바깥에서 받아 오는 코드·글꼴은 **반드시 해시를 기록하고, 쓸 때마다 대조**해요.
+
+1. 바깥 주소에서 직접 불러오지 않아요. 검증한 사본을 이 저장소에 두고 써요(`js/vendor/`, `assets/fonts/`).
+2. 사본을 받을 때 원본의 공식 해시(npm `dist.integrity` 등)와 대조하고, 출처·원본 해시·바꾼 점·라이선스를 `tools/external.json`에 적어요.
+3. `python3 tools/integrity.py`를 실행하면 SHA-384 해시가 `js/integrity.js`와 `index.html`(import map·CSP)에 기록돼요. `--check`로 기록과 파일이 같은지 확인할 수 있어요.
+4. 실행할 때:
+   - Firebase SDK: `js/verify.js`가 받아서 해시를 대조한 뒤에만 불러와요. 브라우저도 import map의 `integrity`로 한 번 더 대조해요. 다르면 서버에 연결하지 않아요.
+   - 글꼴: 대조를 통과한 바이트로만 등록해요. 다르면 기본 글꼴로 보여요.
+   - CSP(콘텐츠 보안 정책): 기록된 것 말고는 바깥 스크립트를 실행하지 못해요. Firebase 데이터베이스는 웹소켓만 써요(바깥 스크립트를 넣는 예비 연결 방식 끔).
+5. 해시 대조는 https 주소(나루)나 `localhost`에서만 돼요. 컴퓨터에서 파일을 바로 열면(file://) 서버에 연결하지 않아요. 로컬 시험은 VS Code의 Live Server 등 로컬 서버로 열어요.
+
+Firebase 데이터 주소(`*.googleapis.com`, `*.firebasedatabase.app`)는 코드가 아니라 데이터를 주고받는 곳이라 해시 대상이 아니에요. 대신 CSP로 연결할 수 있는 곳을 이 주소들로 제한해요.
 
 js 파일은 일반 `<script>`로 순서대로 불러오고 전역 범위를 함께 써요. `index.html`의 불러오는 순서를 바꾸지 마세요.
 

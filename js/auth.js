@@ -5,15 +5,19 @@ const ID_RE=/^[a-z0-9_]{4,16}$/;
 const pwOk=p=>p.length>=8&&p.length<=64&&/[A-Za-z]/.test(p)&&/[0-9]/.test(p);
 // ── Firebase: 로그인(아이디@seestem.game 가짜 이메일) + 내 데이터(Realtime Database users/{uid}/kv)
 const FB_CFG={apiKey:"AIzaSyCDdsaN4Suy-sJtND8KEa3cs5ZsrSdnhE8",authDomain:"see-stem-deep-dive.firebaseapp.com",databaseURL:"https://see-stem-deep-dive-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"see-stem-deep-dive",storageBucket:"see-stem-deep-dive.firebasestorage.app",messagingSenderId:"758535070465",appId:"1:758535070465:web:35e967952350b401183100"};
-const FB_V='11.0.2';
 // 1단계에서 서버로 옮기는 내 데이터 (나머지 공용 데이터는 아직 이 브라우저에 저장)
 const PRIV=['saved','draft','inv','money','dive','prog','craft','lastReport','luckyT'];
-function fbErr(e){const c=(e&&e.code)||'';const M={'auth/email-already-in-use':'이미 가입된 이메일이에요. 로그인해 주세요.','auth/invalid-credential':'이메일 또는 비밀번호가 맞지 않아요.','auth/invalid-login-credentials':'이메일 또는 비밀번호가 맞지 않아요.','auth/wrong-password':'이메일 또는 비밀번호가 맞지 않아요.','auth/user-not-found':'이메일 또는 비밀번호가 맞지 않아요.','auth/invalid-email':'이메일 주소 형식이 맞지 않아요.','auth/missing-email':'이메일을 입력해 주세요.','auth/user-disabled':'이용이 정지된 계정이에요.','auth/admin-restricted-operation':'서버에서 회원가입이 꺼져 있어요. (Firebase 인증 설정의 사용자 작업 확인)','auth/quota-exceeded':'오늘 보낼 수 있는 메일 수를 넘었어요. 내일 다시 해 주세요.','auth/unauthorized-domain':'이 주소는 Firebase 승인된 도메인에 없어요.','auth/unauthorized-continue-uri':'이 주소는 Firebase 승인된 도메인에 없어요.','auth/api-key-not-valid.-please-pass-a-valid-api-key.':'Firebase 설정값(apiKey)이 맞지 않아요.','auth/too-many-requests':'시도가 너무 많아요. 잠시 후 다시 해 주세요.','auth/network-request-failed':'서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.','auth/weak-password':'비밀번호가 너무 약해요.','auth/operation-not-allowed':'서버에서 이메일 로그인이 꺼져 있어요. (Firebase 설정 확인)','PERMISSION_DENIED':'서버 보안 규칙이 막고 있어요. Firebase 콘솔의 Realtime Database → 규칙 탭에 새 규칙이 게시됐는지 확인해 주세요.'};
+function fbErr(e){if(e&&e.integrity)return location.protocol==='file:'||!VERIFY.usable()?'이 게임은 https 주소(seestem.naru.pub)나 로컬 서버(localhost)로 열어야 해요. 컴퓨터에서 파일을 바로 열면 보안 확인(해시 대조)을 할 수 없어서 서버에 연결하지 않아요.':'보안 확인에 실패해서 서버에 연결하지 않았어요. 파일이 기록과 달라요: '+e.path+' — 관리자에게 알려 주세요.';const c=(e&&e.code)||'';const M={'auth/email-already-in-use':'이미 가입된 이메일이에요. 로그인해 주세요.','auth/invalid-credential':'이메일 또는 비밀번호가 맞지 않아요.','auth/invalid-login-credentials':'이메일 또는 비밀번호가 맞지 않아요.','auth/wrong-password':'이메일 또는 비밀번호가 맞지 않아요.','auth/user-not-found':'이메일 또는 비밀번호가 맞지 않아요.','auth/invalid-email':'이메일 주소 형식이 맞지 않아요.','auth/missing-email':'이메일을 입력해 주세요.','auth/user-disabled':'이용이 정지된 계정이에요.','auth/admin-restricted-operation':'서버에서 회원가입이 꺼져 있어요. (Firebase 인증 설정의 사용자 작업 확인)','auth/quota-exceeded':'오늘 보낼 수 있는 메일 수를 넘었어요. 내일 다시 해 주세요.','auth/unauthorized-domain':'이 주소는 Firebase 승인된 도메인에 없어요.','auth/unauthorized-continue-uri':'이 주소는 Firebase 승인된 도메인에 없어요.','auth/api-key-not-valid.-please-pass-a-valid-api-key.':'Firebase 설정값(apiKey)이 맞지 않아요.','auth/too-many-requests':'시도가 너무 많아요. 잠시 후 다시 해 주세요.','auth/network-request-failed':'서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.','auth/weak-password':'비밀번호가 너무 약해요.','auth/operation-not-allowed':'서버에서 이메일 로그인이 꺼져 있어요. (Firebase 설정 확인)','PERMISSION_DENIED':'서버 보안 규칙이 막고 있어요. Firebase 콘솔의 Realtime Database → 규칙 탭에 새 규칙이 게시됐는지 확인해 주세요.'};
  if(M[c])return M[c];if(/permission.denied/i.test(c+(e&&e.message||'')))return M.PERMISSION_DENIED;if(e&&e.fbLoad)return '서버에 연결할 수 없어요. 잠시 후 새로고침해 주세요.';return '문제가 생겼어요. ('+(c||(e&&e.message)||'알 수 없음')+')'}
 const CLOUD={fb:null,uid:null,cache:{},dirty:new Set(),timer:null,first:0,token:null,unsub:null,
- async init(){if(this.fb)return this.fb;const b=`https://www.gstatic.com/firebasejs/${FB_V}/`;let A,U,D;
-  try{[A,U,D]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(f=>import(b+f)))}catch(e){const x=new Error('load');x.fbLoad=1;throw x}
-  const app=A.initializeApp(FB_CFG);this.fb={A,U,D,auth:U.getAuth(app),db:D.getDatabase(app)};try{this.fb.auth.languageCode='ko'}catch(e){}return this.fb},
+ // Firebase SDK 는 바깥 주소가 아니라 js/vendor 의 사본을 써요. 불러오기 전에 기록된 해시와 대조해요(js/verify.js).
+ _init:null,
+ init(){if(this.fb)return Promise.resolve(this.fb);if(this._init)return this._init;
+  this._init=(async()=>{await VERIFY.modules();const base=new URL('js/vendor/firebase-11.0.2/',location.href).href;let A,U,D;
+   try{[A,U,D]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(f=>import(base+f)))}catch(e){console.error(e);const x=new Error('load');x.fbLoad=1;throw x}
+   try{D.forceWebSockets()}catch(e){} // 웹소켓만 써요: 예비 연결 방식(바깥 스크립트 삽입)을 쓰지 않게
+   const app=A.initializeApp(FB_CFG);this.fb={A,U,D,auth:U.getAuth(app),db:D.getDatabase(app)};try{this.fb.auth.languageCode='ko'}catch(e){}return this.fb})()
+   .catch(e=>{this._init=null;throw e});return this._init},
  name(k){if(!USER||!this.uid)return null;const m=/^stem-([A-Za-z]+):(.+)$/.exec(k);return m&&m[2]===USER&&PRIV.includes(m[1])?m[1]:null},
  async load(uid,id){const {D,db}=this.fb;this.uid=uid;this.cache={};const v=(await D.get(D.ref(db,`users/${uid}/kv`))).val()||{};for(const k in v)if(typeof v[k]==='string')this.cache[k]=v[k];
   // 처음 서버에 들어오면, 이 브라우저에 같은 아이디로 남아 있던 예전 데이터를 옮겨요
@@ -112,7 +116,7 @@ $('#authForm').onsubmit=async ev=>{ev.preventDefault();const em=$('#uem').value.
   if(pw!==$('#upw2').value){err.textContent='비밀번호 확인이 달라요.';return}}
  authBusy(true,mode==='up'?'가입하는 중…':'들어가는 중…');
  try{if(mode==='up'){await API.signup(em,id,pw);toast('가입했어요! 메일함에서 인증 링크를 눌러 주세요.')}else await API.login(em,pw);$('#upw').value='';$('#upw2').value='';await afterAuth()}
- catch(e){err.textContent=e.fbLoad||e.code||/permission.denied/i.test(e.message)?fbErr(e):e.message}finally{authBusy(false)}};
+ catch(e){err.textContent=e.integrity||e.fbLoad||e.code||/permission.denied/i.test(e.message)?fbErr(e):e.message}finally{authBusy(false)}};
 function enter(id){USER=id;fresh();const d=store.get(KEY('draft'),null);if(d)C=Object.assign(C,d);
  $('#who').innerHTML=$('#who2').innerHTML=`<b>${esc(id)}</b> 님`;$('#auth').hidden=true;$('#upw').value='';$('#upw2').value='';
  migrateItems();

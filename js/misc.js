@@ -10,7 +10,7 @@ function reportContext(user){const g=SOC.global().filter(m=>m.from===user).slice
  const c=(store.get('stem-saved:'+user,[])[0])||{};return{lines:[...g,...d].slice(-8),portrait:c.portrait||null}}
 async function reportUser(user,char){
  if(user===USER)return;if(user.startsWith('demo_')){toast('예시 유저는 신고할 수 없어요.');return}
- const r=await modal(`<h2 id="mTitleH">${esc(char)} 님 신고</h2><div class="sub">${esc(user)} · 신고 내용은 GM만 볼 수 있어요.</div><form onsubmit="return false">
+ const r=await modal(`<h2 id="mTitleH">${esc(char)} 님 신고</h2><div class="sub">${esc(user)} · 신고 내용은 GM만 볼 수 있어요.</div><form class="nosubmit">
   ${Object.entries(REPORT_REASONS).map(([k,[n,d]],i)=>`<label class="rr"><input type="radio" name="reason" value="${k}" ${i?'':'checked'}><span><b>${n}</b><small>${d}</small></span></label>`).join('')}
   <textarea name="memo" maxlength="300" placeholder="(선택) 자세한 내용을 적어 주세요"></textarea></form>
   <div class="acts"><button class="ghost" data-res="cancel">취소</button><button class="go danger" data-res="ok">신고하기</button></div>`);
@@ -28,3 +28,5 @@ async function leaveRaidMidway(){
  const ok=await modal(`<h2 id="mTitleH">레이드에서 나갈까요?</h2><p>전투가 진행 중이에요. 지금 나가면 파티원은 남은 인원으로 싸워야 해요.</p><p><b>나가면 5분 동안 레이드에 참여할 수 없어요.</b> (방 만들기·입장 불가)</p>
   <div class="acts"><button class="ghost" data-res="cancel">계속 싸우기</button><button class="go danger" data-res="ok">나가기</button></div>`,{warn:true});
  if(!ok)return false;store.set('stem-raidban:'+USER,Date.now()+BAN_MS);RAID.leave();$('#bFrame').src='about:blank';battleRoom=null;view('raid');renderRaid();toast('레이드에서 나갔어요. 5분 동안 레이드에 참여할 수 없어요.');return true}
+// 제출하지 않는 폼(신고 창 등): Enter 를 눌러도 페이지가 이동하지 않게
+document.addEventListener('submit',e=>{if(e.target.matches&&e.target.matches('form.nosubmit'))e.preventDefault()},true);
